@@ -542,3 +542,47 @@ blocTest<SettingsCubit, SettingsState>(
 Discussion point: coverage can be faked. A test that calls
 `cubit.toggleTheme()` without `expect` raises the number and proves nothing.
 Ask students to find one such test in a neighbour's code.
+
+---
+
+## Session 9 — Build and distribute
+
+### Part A — differences between dev and staging
+
+App name ("BankingLab Dev" / "BankingLab Staging"), corner banner (DEV /
+STAGING), 🐞 menu (dev only), application id (`.dev` / `.staging`, so both
+install side by side), simulated latency (600 / 900 ms).
+
+Extra test:
+
+```dart
+test('an unknown flavor falls back to dev', () {
+  expect(AppConfig.fromFlavor('production'), AppConfig.dev);
+});
+```
+
+### Part B
+
+* APK `build/app/outputs/flutter-apk/app-staging-release.apk`: install directly, or send to testers.
+* AAB `build/app/outputs/bundle/stagingRelease/app-staging-release.aab`: upload to Google Play, which builds per-device APKs from it.
+
+### Part C — common mistakes
+
+* `storeFile` is relative to `android/`, not to `android/app/`. Use `../upload-keystore.jks` when the keystore is in the project root.
+* Committing `key.properties` or the `.jks`: `android/.gitignore` prevents it, but check `git status`. If a key was ever pushed, treat it as leaked and create a new one.
+* Different store and key passwords: `keytool` asks for both; `key.properties` needs both.
+
+### Part D — what students should see
+
+1. **Test** job group green (Analyze/test/coverage, Goldens, Android build).
+2. **Build signed Android (staging)** shows "Waiting for review" until approved.
+3. After approval, the artifact `banking-lab-staging-<run>` contains the APK and the AAB.
+4. Without the `ANDROID_*` secrets, the log shows the warning "building with the DEBUG key". Without the Firebase secrets, it shows the notice "available as a workflow artifact only".
+
+### Instructor setup for Firebase (once, before class)
+
+Follow `docs/CI_CD_GUIDE.md` §11 in your own Firebase project. Share with
+students only the App ID and add their emails to the `testers` group. Do
+**not** hand out the service-account JSON. Instead, run the distribution from
+the course repository, or create one service account per student fork and
+delete it after the course.

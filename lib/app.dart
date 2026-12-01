@@ -35,6 +35,13 @@ class BankingLabApp extends StatelessWidget {
             locale: settings.locale,
             supportedLocales: AppLocalizations.supportedLocales,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
+            // Corner banner so a dev/staging build is never mistaken for the real app.
+            builder: (context, child) => Banner(
+              message: dependencies.config.bannerLabel,
+              location: BannerLocation.topStart,
+              color: const Color(0xCC0E7C86),
+              child: child!,
+            ),
             home: const AuthGate(),
           ),
         ),

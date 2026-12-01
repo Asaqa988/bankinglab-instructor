@@ -206,3 +206,40 @@ Write tests for the files listed under 80% (start with
 `test/bloc/settings_cubit_test.dart`) until the command prints `PASSED`.
 
 **Part C — static analysis.** `flutter analyze` must print `No issues found!`.
+
+## 11. Session 9 exercise — Build and distribute a tested Android app
+
+Read `docs/CI_CD_GUIDE.md` sections 8–11 first.
+
+**Part A — flavors.** Run both environments and find three differences:
+
+```bash
+flutter run --flavor dev
+flutter run --flavor staging
+```
+
+Then read `test/unit/app_config_test.dart` and add one test of your own,
+for example "an unknown flavor name falls back to dev".
+
+**Part B — build locally.**
+
+```bash
+flutter build apk --flavor staging --release
+flutter build appbundle --flavor staging --release
+```
+
+Find both files under `build/app/outputs/`. Which one would you send to a
+tester, and which one to Google Play?
+
+**Part C — sign.** Create an upload keystore with `keytool` (guide §9.1),
+create `android/key.properties` (§9.2), rebuild, and confirm with
+`git status` that neither file is about to be committed.
+
+**Part D — release from CI.** In your fork: add the four `ANDROID_*`
+secrets (§9.3), run **Actions → Release → Run workflow → staging**, add
+yourself as a required reviewer of the `staging` environment, approve the
+run, and download the APK artifact. If the instructor gives you the
+Firebase secrets, the build also arrives in the App Tester app.
+
+**Expected outcome:** a signed staging APK produced by CI only after all
+tests passed and a reviewer approved it.

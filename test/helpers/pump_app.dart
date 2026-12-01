@@ -41,6 +41,7 @@ Future<AppDependencies> pumpScreen(
     accountRepository: accounts ?? base.accountRepository,
     transferRepository: transfers ?? base.transferRepository,
     transactionRepository: transactions ?? base.transactionRepository,
+    config: base.config,
   );
 
   // A phone-sized screen.

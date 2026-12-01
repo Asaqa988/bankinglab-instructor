@@ -1425,8 +1425,88 @@ STUDENT_GUIDE → **Session 7**, part B. Starter: `test/bloc/settings_cubit_test
 
 ---
 
-## Sessions 8–10
+## Session 9 — Continuous Delivery (180 min)
 
-Guides for Session 8 (Continuous Integration), Session 9 (Continuous Delivery) and
-Session 10 (AI-assisted testing and capstone) arrive in Phase D. Titles and scope are
-in `docs/TRAINING_PLAN.md`.
+### Learning objectives
+
+1. Explain environments and why dev and staging are separate apps.
+2. Configure and run Flutter flavors, and read the flavor in Dart (`appFlavor`).
+3. Build release APK and AAB files and know when each is used.
+4. Sign an Android app safely: keystore, `key.properties`, `.gitignore`, GitHub Secrets.
+5. Run a release pipeline: tests → approval → signed build → Firebase App Distribution.
+6. Describe Fastlane, iOS signing and TestFlight at an overview level.
+
+### Before class
+
+- [ ] Android SDK command-line tools installed and licences accepted on your machine (`flutter doctor` shows no Android ✗).
+- [ ] A Firebase project with Android apps `com.bankinglab.banking_lab.staging` (and `.dev`), a `testers` group, and a service account with **Firebase App Distribution Admin** (CI/CD guide §11).
+- [ ] On the course repository: secrets `FIREBASE_SERVICE_ACCOUNT`, and `FIREBASE_APP_ID` as an environment secret of `staging`; `staging` environment with you as a required reviewer.
+- [ ] Your own upload keystore ready to demo (never show the password on the projector).
+- [ ] App Tester installed on a demo phone, signed in with a tester email.
+
+### Agenda
+
+| Time | Min | Block |
+|---|---|---|
+| 0:00 | 15 | Recap Session 8; why "it works on my machine" is not a release |
+| 0:15 | 25 | Environments and flavors: Gradle `productFlavors`, `appFlavor`, `AppConfig` |
+| 0:40 | 20 | Live: `flutter run --flavor dev` and `--flavor staging` side by side |
+| 1:00 | 10 | Break |
+| 1:10 | 30 | APK vs AAB; signing; keystore; `key.properties`; GitHub Secrets |
+| 1:40 | 25 | Live: the Release workflow, from approval to the tester's phone |
+| 2:05 | 10 | Break |
+| 2:15 | 35 | Exercise parts A–D (pairs) |
+| 2:50 | 10 | Fastlane / iOS / TestFlight overview, wrap-up |
+
+### Explanations
+
+**Environments (0:15).** A bank never tests on production. Show the table
+in CI/CD guide §8. Ask why staging hides the 🐞 menu. *Answer: testers must
+see what customers will see.*
+
+**Flavors in code.** Walk through `android/app/build.gradle.kts`:
+`flavorDimensions`, each `create(...)` with `applicationIdSuffix`,
+`versionNameSuffix` and `resValue("string", "app_name", ...)`, plus the
+manifest's `android:label="@string/app_name"`. Then
+`lib/core/config/app_config.dart`: `appFlavor` → `AppConfig.fromFlavor` →
+`AppDependencies.create(config:)` → `AppBarActions` and the `Banner` in
+`app.dart`. Show `test/unit/app_config_test.dart`: configuration is code, so
+it is tested.
+
+**Signing (1:10).** The analogy: the keystore is the bank's official stamp.
+Lose it and you can never issue another update; leak it and anyone can
+forge one. Show `build.gradle.kts` reading `key.properties` and the
+debug-key fallback. Show `android/.gitignore`. Generate a keystore live
+(`keytool`, CI/CD guide §9.1). Convert it to base64 and add the secrets.
+
+**Release workflow (1:40).** Open `.github/workflows/release.yml` and point out:
+- `uses: ./.github/workflows/ci.yml`: nothing is built unless every test passes;
+- `environment:`: where the approval happens;
+- the step that restores the secrets into files at runtime;
+- `--build-number ${{ github.run_number }}`: version codes must increase;
+- the Firebase step guarded by `HAS_FIREBASE`.
+
+Run it, approve it, show the email and the App Tester install.
+
+### Expected results / solutions
+
+See `instructor_docs/EXERCISE_SOLUTIONS.md` → Session 9.
+
+### Optional advanced exercises
+
+1. Add a third flavor `prod` with no banner and hide the 🐞 menu. Which tests need to change?
+2. Make the release workflow also publish the AAB to Google Play's internal track with Fastlane (CI/CD guide §12).
+3. Add `--obfuscate --split-debug-info=build/symbols` to the release build and upload the symbols as an artifact. Why does a bank care?
+
+### Fastlane, iOS and TestFlight (overview only)
+
+Use CI/CD guide §12. Key messages: the iOS equivalents of keystore and
+flavor are certificate + provisioning profile and scheme; iOS builds need
+macOS; TestFlight builds go through a short Apple review. No hands-on
+exercise.
+
+---
+
+## Sessions 8 and 10
+
+Session 8 uses docs/CI_CD_GUIDE.md sections 1-7 (CI, branch protection, the regression pull request). Session 10 materials arrive next.

@@ -8,6 +8,7 @@ import '../../data/session_store.dart';
 import '../../domain/rules/sub_account_rules.dart';
 import '../../domain/rules/transfer_rules.dart';
 import '../clock.dart';
+import '../config/app_config.dart';
 
 /// Every long-lived object the app needs, wired together by hand.
 ///
@@ -24,10 +25,15 @@ class AppDependencies {
     required this.accountRepository,
     required this.transferRepository,
     required this.transactionRepository,
+    this.config = AppConfig.dev,
   });
 
-  factory AppDependencies.create({ScenarioController? scenario, Clock? clock}) {
-    final scenarioController = scenario ?? ScenarioController();
+  factory AppDependencies.create({
+    ScenarioController? scenario,
+    Clock? clock,
+    AppConfig config = AppConfig.dev,
+  }) {
+    final scenarioController = scenario ?? ScenarioController(latency: config.networkLatency);
     const rules = TransferRules();
     const accountRules = SubAccountRules();
     final api = FakeBankingApi(
@@ -47,6 +53,7 @@ class AppDependencies {
       accountRepository: ApiAccountRepository(api, sessionStore),
       transferRepository: ApiTransferRepository(api, sessionStore),
       transactionRepository: ApiTransactionRepository(api, sessionStore),
+      config: config,
     );
   }
 
@@ -59,4 +66,7 @@ class AppDependencies {
   final AccountRepository accountRepository;
   final TransferRepository transferRepository;
   final TransactionRepository transactionRepository;
+
+  /// Per-environment settings (flavor dev / staging).
+  final AppConfig config;
 }
