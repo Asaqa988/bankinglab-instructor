@@ -77,4 +77,32 @@ void main() {
     expect: () => const [AuthState(error: ErrorKind.unauthorized)],
     verify: (_) => verify(() => repository.logout()).called(1),
   );
+
+  blocTest<AuthCubit, AuthState>(
+    'cancelOtp returns to the logged-out state without an error',
+    build: () => AuthCubit(repository),
+    seed: () => AuthState(status: AuthStatus.otpRequired, challenge: challenge),
+    act: (cubit) => cubit.cancelOtp(),
+    expect: () => const [AuthState()],
+  );
+
+  blocTest<AuthCubit, AuthState>(
+    'logout clears the session and shows no error',
+    setUp: () => when(() => repository.logout()).thenAnswer((_) async {}),
+    build: () => AuthCubit(repository),
+    seed: () => const AuthState(status: AuthStatus.authenticated, session: session),
+    act: (cubit) => cubit.logout(),
+    expect: () => const [AuthState()],
+    verify: (_) => verify(() => repository.logout()).called(1),
+  );
+
+  blocTest<AuthCubit, AuthState>(
+    'verifyOtp without a challenge does nothing',
+    build: () => AuthCubit(repository),
+    act: (cubit) => cubit.verifyOtp('123456'),
+    expect: () => const <AuthState>[],
+    verify: (_) => verifyNever(
+      () => repository.verifyOtp(challengeId: any(named: 'challengeId'), code: any(named: 'code')),
+    ),
+  );
 }

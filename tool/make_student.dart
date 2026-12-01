@@ -114,8 +114,13 @@ void _cleanOutput(Directory out) {
     out.createSync(recursive: true);
     return;
   }
+  // Keep the student repo's own history and the (git-ignored) build output.
+  // `build` can be locked by a running app on Windows, and deleting
+  // `.dart_tool` only forces a slow `flutter pub get`.
+  const keep = {'.git', 'build', '.dart_tool'};
   for (final entity in out.listSync()) {
-    if (entity.path.endsWith('${Platform.pathSeparator}.git')) continue;
+    final name = entity.path.split(Platform.pathSeparator).last;
+    if (keep.contains(name)) continue;
     entity.deleteSync(recursive: true);
   }
 }
