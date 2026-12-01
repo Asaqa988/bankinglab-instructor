@@ -1,0 +1,24 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - lib/l10n/generated/**
+    - student_overlay/**
+    - android/**
+    - ios/**
+    - windows/**
+  language:
+    strict-casts: true
+    strict-raw-types: true
+
+linter:
+  rules:
+    # Private named parameters (`this._x`) are new syntax; we keep the
+    # classic `required X x` + `: _x = x` style because it is easier to read
+    # for developers new to the codebase.
+    prefer_initializing_formals: false
+    prefer_const_constructors: true
+    prefer_final_locals: true
+    avoid_print: true
+    always_declare_return_types: true
