@@ -1,0 +1,3 @@
+tags:
+  golden:
+    description: Pixel comparison against reference images. Run on Windows (CI job "Golden tests").

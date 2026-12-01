@@ -1,0 +1,90 @@
+# Continuous Integration for BankingLab (course edition).
+#
+# Runs on every pull request to main and every push to main:
+#   1. flutter analyze               -> no lint or type errors
+#   2. flutter test (no goldens)     -> unit, bloc and widget tests
+#   3. coverage report               -> REPORT ONLY for now (see below)
+#   4. golden tests on Windows       -> UI pixels match the approved images
+#
+# Session 8 exercise: make "Analyze, test, coverage" a required check in
+# branch protection, then turn the coverage report into a gate by removing
+# `continue-on-error: true` once your coverage is above 80% (Session 7).
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze-and-test:
+    name: Analyze, test, coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Install Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Static analysis
+        run: flutter analyze
+
+      - name: Unit, bloc and widget tests
+        run: flutter test --coverage --exclude-tags golden --reporter expanded
+
+      - name: Coverage report (80% target)
+        # TODO Session 8: delete the next line to make this a real gate.
+        continue-on-error: true
+        run: dart run tool/coverage.dart --min=80
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-lcov
+          path: coverage/lcov.info
+          if-no-files-found: ignore
+
+  goldens:
+    name: Golden tests (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Install Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Golden tests
+        run: flutter test test/golden --reporter expanded
+
+      - name: Upload golden failure images
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-failures
+          path: test/golden/failures/
+          if-no-files-found: ignore
