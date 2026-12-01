@@ -41,6 +41,19 @@ Tap the 🐞 icon in the app bar to switch the simulated backend's behaviour:
 Normal, Slow network, Network error, Timeout, Session expired (401),
 No accounts, Pending CliQ transfers, Expired OTP, and **Reset test data**.
 
+In the **Timeout** scenario a transfer is executed by the server but the
+response is lost, the way a real timeout looks to a mobile app.
+
+## Features
+
+| Module | Screens |
+|---|---|
+| Authentication | Login, OTP, session expiry |
+| Accounts dashboard | Account cards, loading / empty / error states |
+| Open sub-account | Type + currency, confirmation dialog, eligibility, duplicate check |
+| Money transfers | Own accounts, CliQ (mobile / alias), review, receipt, status unknown on timeout |
+| Transaction history | Status filter (All / Successful / Pending / Failed), details |
+
 ## Architecture
 
 ```
@@ -50,9 +63,9 @@ Cubits (state management)                       lib/features/*/..._cubit.dart
   │ depend on (constructor injection)
 Repository interfaces                           lib/data/repositories/
   │ implemented with
-MockBankingApi  (simulated async backend)       lib/data/api/
+FakeBankingApi  (simulated async backend)       lib/data/api/
   │ enforces
-TransferRules / CliqRecipientRules (pure Dart)  lib/domain/rules/
+TransferRules / SubAccountRules / CliqRecipientRules  lib/domain/rules/
 ```
 
 * **Money** is always an integer number of minor units (`lib/core/money/money.dart`).
@@ -68,12 +81,14 @@ lib/
   core/        money, theme, keys, DI, clock, error mapping
   data/        simulated API, repositories, session store
   domain/      models and business rules (pure Dart)
-  features/    auth, accounts, transfers, settings, debug
+  features/    auth, accounts, open_account, transfers, history, settings, debug
   l10n/        ARB translation files (+ generated code)
   shared/      shared widgets and message helpers
 test/
-  helpers/     test data builders, fake clock
-  unit/        pure Dart tests
+  helpers/     test data builders, FakeClock, Mocktail mocks, pumpScreen
+  unit/        pure Dart tests (rules, money, fake API)
+  data/        repository tests with mocks
+  bloc/        cubit tests with bloc_test
   widget/      widget tests
 docs/          requirements, training plan, guides
 ```

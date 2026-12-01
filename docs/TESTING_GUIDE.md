@@ -83,3 +83,83 @@ FakeClock(DateTime(2026, 12, 1))..advance(const Duration(seconds: 61))
 
 For a limit **L**, test **L − smallest unit**, **L**, and **L + smallest unit**.
 For JOD the smallest unit is 0.001.
+
+## Async tests
+
+```dart
+test('rejects an expired OTP', () async {
+  final challenge = await api.login('demo', 'demo123');
+  clock.advance(const Duration(seconds: 60));          // no real waiting
+  expect(api.verifyOtp(challenge.id, '123456'), throwsA(isA<OtpExpiredException>()));
+});
+```
+
+Use `await expectLater(...)` when the test must continue after the check.
+
+## Fakes, mocks and stubs
+
+| Double | What it is | In BankingLab |
+|---|---|---|
+| **Fake** | A working, simplified implementation | `FakeBankingApi` (in-memory bank), `FakeClock` |
+| **Stub** | Returns canned answers | `when(() => repo.fetchAccounts()).thenAnswer((_) async => accounts)` |
+| **Mock** | Records calls so you can verify them | `verify(() => api.logout('token-1')).called(1)` |
+
+Mocktail mocks live in `test/helpers/mocks.dart`:
+
+```dart
+final repository = MockTransferRepository();
+when(() => repository.submitTransfer(any())).thenAnswer((_) async => receipt);
+// ... act ...
+verify(() => repository.submitTransfer(any())).called(1);
+verifyNever(() => repository.lookupRecipient(any()));
+final captured = verify(() => repository.submitTransfer(captureAny())).captured;
+```
+
+* Call `setUpAll(registerFallbacks)` before using `any()` with custom types.
+* `thenThrow` throws as soon as the method is called. Wrap the call in a
+  closure: `expect(() => repo.login(...), throwsA(...))`.
+
+## Testing cubits with bloc_test
+
+```dart
+blocTest<AccountsCubit, AccountsState>(
+  'emits [loading, failure] when the network fails',
+  setUp: () => when(() => repository.fetchAccounts()).thenThrow(const NetworkException()),
+  build: () => AccountsCubit(repository),
+  act: (cubit) => cubit.load(),
+  expect: () => const [
+    AccountsState(status: AccountsStatus.loading),
+    AccountsState(status: AccountsStatus.failure, error: ErrorKind.network),
+  ],
+);
+```
+
+* `seed:` starts the cubit from a given state.
+* `expect:` checks the **whole** sequence. To check only some fields use
+  `isA<State>().having((s) => s.step, 'step', TransferStep.success)`.
+* `verify:` runs after `act` for extra assertions (`verify(...)`, `cubit.state`).
+
+## Widget tests
+
+```dart
+testWidgets('a valid amount shows the review step', (tester) async {
+  await pumpScreen(tester, TransferScreen(accounts: SeedData.accounts()),
+      transfers: MockTransferRepository());
+  // ... choose a destination, then:
+  await tester.enterText(find.byKey(AppKeys.transferAmountField), '100');
+  await tester.tap(find.byKey(AppKeys.transferContinueButton));
+  await tester.pumpAndSettle();
+
+  expect(find.byKey(AppKeys.transferReview), findsOneWidget);
+});
+```
+
+| Need | Use |
+|---|---|
+| Find by key / text / type | `find.byKey(AppKeys.x)`, `find.text('…')`, `find.byType(Card)` |
+| One frame | `await tester.pump()` |
+| Until animations finish | `await tester.pumpAndSettle()` |
+| Type / tap | `tester.enterText(finder, 'x')`, `tester.tap(finder)` |
+| Off-screen widget | `await tester.ensureVisible(finder)` before tapping |
+| Open dropdown items | they appear twice while open: `find.byKey(k).last` |
+| Keep a call "in flight" | return a `Completer().future` from the mock |

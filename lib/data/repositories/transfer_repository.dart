@@ -1,6 +1,6 @@
 import '../../domain/models/bank_transaction.dart';
 import '../../domain/models/transfer.dart';
-import '../api/mock_banking_api.dart';
+import '../api/fake_banking_api.dart';
 import '../session_store.dart';
 
 abstract interface class TransferRepository {
@@ -13,7 +13,7 @@ abstract interface class TransferRepository {
 class ApiTransferRepository implements TransferRepository {
   ApiTransferRepository(this._api, this._sessionStore);
 
-  final MockBankingApi _api;
+  final FakeBankingApi _api;
   final SessionStore _sessionStore;
 
   @override

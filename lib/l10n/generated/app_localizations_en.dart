@@ -268,4 +268,75 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scenarioExpiredOtp => 'Expired OTP';
+
+  @override
+  String get openAccount => 'Open account';
+
+  @override
+  String get openAccountTitle => 'Open a new account';
+
+  @override
+  String get accountTypeLabel => 'Account type';
+
+  @override
+  String get currencyLabel => 'Currency';
+
+  @override
+  String get selectTypeAndCurrency => 'Select an account type and a currency.';
+
+  @override
+  String get confirmOpenTitle => 'Open this account?';
+
+  @override
+  String confirmOpenMessage(String type, String currency) {
+    return 'A new $type in $currency will be opened with a zero balance.';
+  }
+
+  @override
+  String get confirmButtonShort => 'Confirm';
+
+  @override
+  String get cancelButton => 'Cancel';
+
+  @override
+  String get accountOpenedTitle => 'Account opened';
+
+  @override
+  String get failureNotEligible =>
+      'You are not eligible to open a new account. You need an account with a positive available balance.';
+
+  @override
+  String get failureDuplicateAccount =>
+      'You already have an account of this type in this currency.';
+
+  @override
+  String get history => 'History';
+
+  @override
+  String get historyTitle => 'Transaction history';
+
+  @override
+  String get filterAll => 'All';
+
+  @override
+  String get historyEmpty => 'No transactions to show.';
+
+  @override
+  String get transactionDetailsTitle => 'Transaction details';
+
+  @override
+  String get transactionTypeOwn => 'Transfer between my accounts';
+
+  @override
+  String get transactionTypeCliq => 'CliQ transfer';
+
+  @override
+  String get transferUnknownTitle => 'Transfer status unknown';
+
+  @override
+  String get transferUnknownMessage =>
+      'We didn\'t receive a confirmation in time. The transfer may have been completed. Check the status before trying again.';
+
+  @override
+  String get checkStatusButton => 'Check status';
 }

@@ -9,6 +9,8 @@ import '../../shared/messages.dart';
 import '../../shared/widgets/app_bar_actions.dart';
 import '../../shared/widgets/state_views.dart';
 import '../auth/auth_cubit.dart';
+import '../history/history_screen.dart';
+import '../open_account/open_account_screen.dart';
 import '../transfers/transfer_screen.dart';
 import 'accounts_cubit.dart';
 import 'widgets/account_card.dart';
@@ -29,11 +31,10 @@ class DashboardScreen extends StatelessWidget {
 class _DashboardView extends StatelessWidget {
   const _DashboardView();
 
-  Future<void> _openTransfer(BuildContext context, AccountsState state) async {
+  /// Opens [screen] and refreshes balances when the user comes back.
+  Future<void> _open(BuildContext context, Widget screen) async {
     final cubit = context.read<AccountsCubit>();
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => TransferScreen(accounts: state.accounts)),
-    );
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
     if (cubit.isClosed) return;
     await cubit.load();
   }
@@ -92,9 +93,32 @@ class _DashboardView extends StatelessWidget {
                     const SizedBox(height: 8),
                     FilledButton.icon(
                       key: AppKeys.dashboardTransferButton,
-                      onPressed: () => _openTransfer(context, state),
+                      onPressed: () => _open(context, TransferScreen(accounts: state.accounts)),
                       icon: const Icon(Icons.swap_horiz),
                       label: Text(l10n.transferMoney),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            key: AppKeys.dashboardOpenAccountButton,
+                            onPressed: () =>
+                                _open(context, OpenAccountScreen(existing: state.accounts)),
+                            icon: const Icon(Icons.add_card),
+                            label: Text(l10n.openAccount),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            key: AppKeys.dashboardHistoryButton,
+                            onPressed: () => _open(context, HistoryScreen(accounts: state.accounts)),
+                            icon: const Icon(Icons.receipt_long),
+                            label: Text(l10n.history),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),

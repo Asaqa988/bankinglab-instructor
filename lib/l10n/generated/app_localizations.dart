@@ -595,6 +595,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Expired OTP'**
   String get scenarioExpiredOtp;
+
+  /// No description provided for @openAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Open account'**
+  String get openAccount;
+
+  /// No description provided for @openAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a new account'**
+  String get openAccountTitle;
+
+  /// No description provided for @accountTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Account type'**
+  String get accountTypeLabel;
+
+  /// No description provided for @currencyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get currencyLabel;
+
+  /// No description provided for @selectTypeAndCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Select an account type and a currency.'**
+  String get selectTypeAndCurrency;
+
+  /// No description provided for @confirmOpenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Open this account?'**
+  String get confirmOpenTitle;
+
+  /// No description provided for @confirmOpenMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'A new {type} in {currency} will be opened with a zero balance.'**
+  String confirmOpenMessage(String type, String currency);
+
+  /// No description provided for @confirmButtonShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get confirmButtonShort;
+
+  /// No description provided for @cancelButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancelButton;
+
+  /// No description provided for @accountOpenedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Account opened'**
+  String get accountOpenedTitle;
+
+  /// No description provided for @failureNotEligible.
+  ///
+  /// In en, this message translates to:
+  /// **'You are not eligible to open a new account. You need an account with a positive available balance.'**
+  String get failureNotEligible;
+
+  /// No description provided for @failureDuplicateAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have an account of this type in this currency.'**
+  String get failureDuplicateAccount;
+
+  /// No description provided for @history.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get history;
+
+  /// No description provided for @historyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction history'**
+  String get historyTitle;
+
+  /// No description provided for @filterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get filterAll;
+
+  /// No description provided for @historyEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions to show.'**
+  String get historyEmpty;
+
+  /// No description provided for @transactionDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction details'**
+  String get transactionDetailsTitle;
+
+  /// No description provided for @transactionTypeOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer between my accounts'**
+  String get transactionTypeOwn;
+
+  /// No description provided for @transactionTypeCliq.
+  ///
+  /// In en, this message translates to:
+  /// **'CliQ transfer'**
+  String get transactionTypeCliq;
+
+  /// No description provided for @transferUnknownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer status unknown'**
+  String get transferUnknownTitle;
+
+  /// No description provided for @transferUnknownMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'We didn\'t receive a confirmation in time. The transfer may have been completed. Check the status before trying again.'**
+  String get transferUnknownMessage;
+
+  /// No description provided for @checkStatusButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Check status'**
+  String get checkStatusButton;
 }
 
 class _AppLocalizationsDelegate

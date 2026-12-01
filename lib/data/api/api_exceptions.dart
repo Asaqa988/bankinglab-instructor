@@ -1,3 +1,4 @@
+import '../../domain/rules/sub_account_rules.dart';
 import '../../domain/rules/transfer_rules.dart';
 
 /// Every error the simulated banking API can throw.
@@ -50,4 +51,12 @@ final class TransferRejectedException extends ApiException {
   final TransferFailure failure;
   @override
   String toString() => 'TransferRejectedException(${failure.name})';
+}
+
+/// A business rule rejected opening a sub-account.
+final class AccountRejectedException extends ApiException {
+  const AccountRejectedException(this.failure);
+  final OpenAccountFailure failure;
+  @override
+  String toString() => 'AccountRejectedException(${failure.name})';
 }

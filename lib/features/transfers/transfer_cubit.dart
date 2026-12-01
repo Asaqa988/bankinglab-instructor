@@ -11,8 +11,9 @@ import '../../domain/models/transfer.dart';
 import '../../domain/rules/cliq_recipient_rules.dart';
 import '../../domain/rules/transfer_rules.dart';
 
-/// form -> lookingUp (CliQ only) -> review -> submitting -> success | failure
-enum TransferStep { form, lookingUp, review, submitting, success, failure }
+/// form -> lookingUp (CliQ only) -> review -> submitting ->
+///   success | failure | unknown (timeout: outcome not confirmed)
+enum TransferStep { form, lookingUp, review, submitting, success, failure, unknown }
 
 class TransferState extends Equatable {
   const TransferState({
@@ -228,12 +229,20 @@ class TransferCubit extends Cubit<TransferState> {
         error: () => null,
       ));
 
-  /// Submits the reviewed transfer. Safe to call repeatedly: a second tap
-  /// while submitting is ignored, and a retry reuses the idempotency key.
+  /// Submits the reviewed transfer (BR-TR-10, BR-TR-11).
+  ///
+  /// * A second call while submitting is ignored (double tap).
+  /// * The idempotency key created at review time is reused for every
+  ///   attempt, so a retry can never move money twice.
+  /// * A timeout means the outcome is UNKNOWN, not failed.
   Future<void> confirm() async {
     final amount = state.amount;
+    // @defect D4 begin
+    //S final key = _newId();
+    //S if (amount == null) return;
     final key = state.idempotencyKey;
     if (state.step == TransferStep.submitting || amount == null || key == null) return;
+    // @defect D4 end
 
     emit(state.copyWith(step: TransferStep.submitting, rejection: () => null, error: () => null));
     final request = TransferRequest(
@@ -253,6 +262,10 @@ class TransferCubit extends Cubit<TransferState> {
         rejection: () => e.failure,
         error: () => ErrorKind.rejected,
       ));
+      // @defect D8 begin
+    } on ApiTimeoutException {
+      emit(state.copyWith(step: TransferStep.unknown, error: () => ErrorKind.timeout));
+      // @defect D8 end
     } catch (e) {
       emit(state.copyWith(step: TransferStep.failure, error: () => errorKindOf(e)));
     }

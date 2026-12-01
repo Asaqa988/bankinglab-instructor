@@ -23,6 +23,8 @@ abstract final class AppKeys {
   static const dashboardEmpty = Key('dashboard.empty');
   static const dashboardAccountList = Key('dashboard.accounts');
   static const dashboardTransferButton = Key('dashboard.transfer');
+  static const dashboardOpenAccountButton = Key('dashboard.openAccount');
+  static const dashboardHistoryButton = Key('dashboard.history');
   static const retryButton = Key('common.retry');
   static Key accountCard(String accountId) => Key('account.$accountId');
   static Key accountAvailableBalance(String accountId) => Key('account.$accountId.available');
@@ -51,6 +53,31 @@ abstract final class AppKeys {
   static const transferDoneButton = Key('transfer.done');
   static const transferFailure = Key('transfer.failure');
   static const transferRetryButton = Key('transfer.retry');
+  static const transferUnknown = Key('transfer.unknown');
+  static const transferCheckStatusButton = Key('transfer.checkStatus');
+
+  // Open sub-account
+  static Key openAccountType(String type) => Key('openAccount.type.$type');
+  static Key openAccountCurrency(String currency) => Key('openAccount.currency.$currency');
+  static const openAccountError = Key('openAccount.error');
+  static const openAccountContinueButton = Key('openAccount.continue');
+  static const openAccountConfirmDialog = Key('openAccount.dialog');
+  static const openAccountConfirmButton = Key('openAccount.confirm');
+  static const openAccountCancelButton = Key('openAccount.cancel');
+  static const openAccountSuccess = Key('openAccount.success');
+  static const openAccountDoneButton = Key('openAccount.done');
+  static const openAccountFailure = Key('openAccount.failure');
+
+  // Transaction history
+  static Key historyFilter(String name) => Key('history.filter.$name');
+  static const historyLoading = Key('history.loading');
+  static const historyError = Key('history.error');
+  static const historyEmpty = Key('history.empty');
+  static const historyList = Key('history.list');
+  static Key historyItem(String transactionId) => Key('history.item.$transactionId');
+  static Key historyItemStatus(String transactionId) => Key('history.item.$transactionId.status');
+  static const transactionDetails = Key('history.details');
+  static const transactionDetailsStatus = Key('history.details.status');
 
   // Debug scenario sheet
   static Key scenarioTile(String name) => Key('scenario.$name');

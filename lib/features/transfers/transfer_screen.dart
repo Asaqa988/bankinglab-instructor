@@ -49,6 +49,7 @@ class _TransferView extends StatelessWidget {
             TransferStep.review || TransferStep.submitting => const _ReviewView(),
             TransferStep.success => const _SuccessView(),
             TransferStep.failure => const _FailureView(),
+            TransferStep.unknown => const _UnknownView(),
           };
           return PopScope(
             canPop: !state.isBusy,
@@ -340,6 +341,44 @@ class _SuccessView extends StatelessWidget {
         ),
         const SizedBox(height: 24),
         FilledButton(
+          key: AppKeys.transferDoneButton,
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.doneButton),
+        ),
+      ],
+    );
+  }
+}
+
+/// Timeout: the transfer may or may not have happened (BR-TR-11).
+/// "Check status" re-sends the SAME request; the backend's idempotency
+/// returns the original result instead of moving money again.
+class _UnknownView extends StatelessWidget {
+  const _UnknownView();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final cubit = context.read<TransferCubit>();
+    return ListView(
+      key: AppKeys.transferUnknown,
+      padding: const EdgeInsets.all(16),
+      children: [
+        const SizedBox(height: 24),
+        Icon(Icons.help_outline, size: 64, color: Colors.orange.shade700),
+        const SizedBox(height: 12),
+        Text(l10n.transferUnknownTitle, style: theme.textTheme.titleLarge, textAlign: TextAlign.center),
+        const SizedBox(height: 8),
+        Text(l10n.transferUnknownMessage, textAlign: TextAlign.center),
+        const SizedBox(height: 32),
+        FilledButton(
+          key: AppKeys.transferCheckStatusButton,
+          onPressed: cubit.confirm,
+          child: Text(l10n.checkStatusButton),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton(
           key: AppKeys.transferDoneButton,
           onPressed: () => Navigator.of(context).pop(),
           child: Text(l10n.doneButton),

@@ -1,5 +1,5 @@
 import '../../domain/models/auth_models.dart';
-import '../api/mock_banking_api.dart';
+import '../api/fake_banking_api.dart';
 import '../session_store.dart';
 
 /// Authentication operations used by the UI layer.
@@ -14,7 +14,7 @@ abstract interface class AuthRepository {
 class ApiAuthRepository implements AuthRepository {
   ApiAuthRepository(this._api, this._sessionStore);
 
-  final MockBankingApi _api;
+  final FakeBankingApi _api;
   final SessionStore _sessionStore;
 
   @override

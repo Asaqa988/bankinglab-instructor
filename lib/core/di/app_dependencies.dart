@@ -1,9 +1,11 @@
-import '../../data/api/mock_banking_api.dart';
+import '../../data/api/fake_banking_api.dart';
 import '../../data/api/scenario_controller.dart';
 import '../../data/repositories/account_repository.dart';
 import '../../data/repositories/auth_repository.dart';
+import '../../data/repositories/transaction_repository.dart';
 import '../../data/repositories/transfer_repository.dart';
 import '../../data/session_store.dart';
+import '../../domain/rules/sub_account_rules.dart';
 import '../../domain/rules/transfer_rules.dart';
 import '../clock.dart';
 
@@ -17,32 +19,44 @@ class AppDependencies {
     required this.api,
     required this.sessionStore,
     required this.rules,
+    required this.accountRules,
     required this.authRepository,
     required this.accountRepository,
     required this.transferRepository,
+    required this.transactionRepository,
   });
 
   factory AppDependencies.create({ScenarioController? scenario, Clock? clock}) {
     final scenarioController = scenario ?? ScenarioController();
     const rules = TransferRules();
-    final api = MockBankingApi(scenario: scenarioController, clock: clock, rules: rules);
+    const accountRules = SubAccountRules();
+    final api = FakeBankingApi(
+      scenario: scenarioController,
+      clock: clock,
+      rules: rules,
+      accountRules: accountRules,
+    );
     final sessionStore = SessionStore();
     return AppDependencies(
       scenario: scenarioController,
       api: api,
       sessionStore: sessionStore,
       rules: rules,
+      accountRules: accountRules,
       authRepository: ApiAuthRepository(api, sessionStore),
       accountRepository: ApiAccountRepository(api, sessionStore),
       transferRepository: ApiTransferRepository(api, sessionStore),
+      transactionRepository: ApiTransactionRepository(api, sessionStore),
     );
   }
 
   final ScenarioController scenario;
-  final MockBankingApi api;
+  final FakeBankingApi api;
   final SessionStore sessionStore;
   final TransferRules rules;
+  final SubAccountRules accountRules;
   final AuthRepository authRepository;
   final AccountRepository accountRepository;
   final TransferRepository transferRepository;
+  final TransactionRepository transactionRepository;
 }

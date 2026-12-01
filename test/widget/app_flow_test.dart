@@ -102,6 +102,37 @@ void main() {
     expect(find.byKey(AppKeys.loginErrorText), findsOneWidget);
   });
 
+  testWidgets('open a Savings USD account from the dashboard', (tester) async {
+    await pumpApp(tester);
+    await signIn(tester);
+
+    await tester.tap(find.byKey(AppKeys.dashboardOpenAccountButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(AppKeys.openAccountType('savings')));
+    await tester.tap(find.byKey(AppKeys.openAccountCurrency('usd')));
+    await tester.pump();
+    await tester.tap(find.byKey(AppKeys.openAccountContinueButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(AppKeys.openAccountConfirmButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(AppKeys.openAccountDoneButton));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(AppKeys.dashboardAccountList), findsOneWidget);
+    expect(find.textContaining('USD 0.00'), findsOneWidget);
+  });
+
+  testWidgets('history shows the seeded transactions', (tester) async {
+    await pumpApp(tester);
+    await signIn(tester);
+
+    await tester.tap(find.byKey(AppKeys.dashboardHistoryButton));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(AppKeys.historyItem('tx-seed-1')), findsOneWidget);
+    expect(find.byKey(AppKeys.historyItem('tx-seed-3')), findsOneWidget);
+  });
+
   testWidgets('Arabic locale renders right-to-left', (tester) async {
     await pumpApp(tester, settings: const SettingsState(locale: Locale('ar')));
 

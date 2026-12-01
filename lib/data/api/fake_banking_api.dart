@@ -6,6 +6,7 @@ import '../../domain/models/auth_models.dart';
 import '../../domain/models/bank_transaction.dart';
 import '../../domain/models/transfer.dart';
 import '../../domain/rules/cliq_recipient_rules.dart';
+import '../../domain/rules/sub_account_rules.dart';
 import '../../domain/rules/transfer_rules.dart';
 import 'api_exceptions.dart';
 import 'scenario_controller.dart';
@@ -18,14 +19,18 @@ class _OtpRecord {
 
 /// A simulated, in-memory banking backend.
 ///
+/// This is a **fake**: a working, lightweight implementation (as opposed to
+/// a *mock*, which only records calls and returns canned answers).
+///
 /// It behaves like a remote server: every call is asynchronous, may be
 /// delayed or fail depending on [scenario], and it enforces all business
 /// rules itself - it never trusts the UI.
-class MockBankingApi {
-  MockBankingApi({
+class FakeBankingApi {
+  FakeBankingApi({
     ScenarioController? scenario,
     Clock? clock,
     this.rules = const TransferRules(),
+    this.accountRules = const SubAccountRules(),
   })  : scenario = scenario ?? ScenarioController(),
         _clock = clock ?? systemClock {
     reset();
@@ -39,6 +44,7 @@ class MockBankingApi {
 
   final ScenarioController scenario;
   final TransferRules rules;
+  final SubAccountRules accountRules;
   final Clock _clock;
 
   final Map<String, Account> _accounts = {};
@@ -76,15 +82,22 @@ class MockBankingApi {
     return OtpChallenge(id: id, maskedPhone: SeedData.maskedPhone, expiresAt: expiresAt);
   }
 
+  /// BR-AU-04 / BR-AU-05: the OTP must be correct AND not expired.
   Future<Session> verifyOtp(String challengeId, String code) async {
     await _network();
     final challenge = _otpChallenges[challengeId];
     if (challenge == null) throw const OtpExpiredException();
+    // @defect D5 begin
+    //S if (code != validOtp) {
+    //S   if (!_clock().isBefore(challenge.expiresAt)) throw const OtpExpiredException();
+    //S   throw const InvalidOtpException();
+    //S }
     if (!_clock().isBefore(challenge.expiresAt)) {
       _otpChallenges.remove(challengeId);
       throw const OtpExpiredException();
     }
     if (code != validOtp) throw const InvalidOtpException();
+    // @defect D5 end
 
     _otpChallenges.remove(challengeId);
     final token = 'session-${_sequence++}';
@@ -101,9 +114,41 @@ class MockBankingApi {
   Future<List<Account>> getAccounts(String token) async {
     await _network();
     _requireSession(token);
-    if (scenario.scenario == ApiScenario.emptyAccounts) return const [];
-    return List.unmodifiable(_accounts.values);
+    return List.unmodifiable(_visibleAccounts());
   }
+
+  /// Opens a new sub-account with a zero balance (BR-SA-01..04).
+  Future<Account> openAccount(
+    String token, {
+    required AccountType type,
+    required Currency currency,
+  }) async {
+    await _network();
+    _requireSession(token);
+    final failure = accountRules.validate(
+      existing: _visibleAccounts(),
+      type: type,
+      currency: currency,
+    );
+    if (failure != null) throw AccountRejectedException(failure);
+
+    final number = _sequence++;
+    final account = Account(
+      id: 'acc-$number',
+      number: 'JO71BLAB000000001001${(number % 10000).toString().padLeft(4, '0')}',
+      type: type,
+      currency: currency,
+      balance: Money.zero(currency),
+      availableBalance: Money.zero(currency),
+    );
+    _accounts[account.id] = account;
+    return account;
+  }
+
+  List<Account> _visibleAccounts() =>
+      scenario.scenario == ApiScenario.emptyAccounts ? const [] : _accounts.values.toList();
+
+  // -------------------------------------------------------- transactions
 
   Future<List<BankTransaction>> getTransactions(String token) async {
     await _network();
@@ -131,10 +176,31 @@ class MockBankingApi {
         .fold(const Money.zero(Currency.jod), (sum, t) => sum + t.amount);
   }
 
+  /// Executes a transfer.
+  ///
+  /// In the [ApiScenario.timeout] scenario the server PROCESSES the transfer
+  /// but the response is lost: the client receives [ApiTimeoutException]
+  /// although the money has moved (BR-TR-11).
   Future<BankTransaction> transfer(String token, TransferRequest request) async {
-    await _network();
+    final responseLost = scenario.scenario == ApiScenario.timeout;
+    if (responseLost) {
+      await Future<void>.delayed(scenario.timeoutAfter);
+    } else {
+      await _network();
+    }
     _requireSession(token);
 
+    try {
+      final transaction = _executeTransfer(request);
+      if (responseLost) throw const ApiTimeoutException();
+      return transaction;
+    } on TransferRejectedException {
+      if (responseLost) throw const ApiTimeoutException();
+      rethrow;
+    }
+  }
+
+  BankTransaction _executeTransfer(TransferRequest request) {
     // Idempotency: a repeated request returns the original result.
     final previous = _processedRequests[request.idempotencyKey];
     if (previous != null) return previous;

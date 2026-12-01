@@ -2,6 +2,7 @@ import '../core/errors/error_kind.dart';
 import '../data/api/scenario_controller.dart';
 import '../domain/models/account.dart';
 import '../domain/models/bank_transaction.dart';
+import '../domain/rules/sub_account_rules.dart';
 import '../domain/rules/transfer_rules.dart';
 import '../l10n/generated/app_localizations.dart';
 
@@ -27,6 +28,16 @@ extension AppMessages on AppLocalizations {
         TransferFailure.dailyLimitExceeded => failureDailyLimit,
         TransferFailure.invalidRecipient => failureInvalidRecipient,
         TransferFailure.accountNotFound => failureAccountNotFound,
+      };
+
+  String openAccountFailureMessage(OpenAccountFailure failure) => switch (failure) {
+        OpenAccountFailure.notEligible => failureNotEligible,
+        OpenAccountFailure.duplicateAccount => failureDuplicateAccount,
+      };
+
+  String transactionTypeName(TransactionType type) => switch (type) {
+        TransactionType.ownTransfer => transactionTypeOwn,
+        TransactionType.cliq => transactionTypeCliq,
       };
 
   String accountTypeName(AccountType type) => switch (type) {

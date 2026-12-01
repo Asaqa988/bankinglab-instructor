@@ -11,7 +11,13 @@
   "demoCredentialsHint": "Demo user: demo / demo123",
   "otpTitle": "Verify it's you",
   "otpSubtitle": "Enter the 6-digit code sent to {phone}",
-  "@otpSubtitle": { "placeholders": { "phone": { "type": "String" } } },
+  "@otpSubtitle": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
   "otpLabel": "Verification code",
   "otpInvalidLength": "Enter the 6-digit code",
   "verifyButton": "Verify",
@@ -26,7 +32,13 @@
   "errorUnknown": "Something went wrong. Please try again.",
   "retry": "Try again",
   "dashboardGreeting": "Hello, {name}",
-  "@dashboardGreeting": { "placeholders": { "name": { "type": "String" } } },
+  "@dashboardGreeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "myAccounts": "My accounts",
   "accountsEmpty": "You don't have any accounts yet.",
   "availableBalance": "Available balance",
@@ -47,7 +59,13 @@
   "cliqRecipientHint": "e.g. 0791234567 or AHMAD",
   "amountLabel": "Amount",
   "availableAmount": "Available: {amount}",
-  "@availableAmount": { "placeholders": { "amount": { "type": "String" } } },
+  "@availableAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "continueButton": "Continue",
   "reviewTitle": "Review transfer",
   "reviewFrom": "From",
@@ -85,5 +103,37 @@
   "scenarioUnauthorized": "Session expired (401)",
   "scenarioEmptyAccounts": "No accounts",
   "scenarioPendingTransfers": "Pending CliQ transfers",
-  "scenarioExpiredOtp": "Expired OTP"
+  "scenarioExpiredOtp": "Expired OTP",
+  "openAccount": "Open account",
+  "openAccountTitle": "Open a new account",
+  "accountTypeLabel": "Account type",
+  "currencyLabel": "Currency",
+  "selectTypeAndCurrency": "Select an account type and a currency.",
+  "confirmOpenTitle": "Open this account?",
+  "confirmOpenMessage": "A new {type} in {currency} will be opened with a zero balance.",
+  "@confirmOpenMessage": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "currency": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmButtonShort": "Confirm",
+  "cancelButton": "Cancel",
+  "accountOpenedTitle": "Account opened",
+  "failureNotEligible": "You are not eligible to open a new account. You need an account with a positive available balance.",
+  "failureDuplicateAccount": "You already have an account of this type in this currency.",
+  "history": "History",
+  "historyTitle": "Transaction history",
+  "filterAll": "All",
+  "historyEmpty": "No transactions to show.",
+  "transactionDetailsTitle": "Transaction details",
+  "transactionTypeOwn": "Transfer between my accounts",
+  "transactionTypeCliq": "CliQ transfer",
+  "transferUnknownTitle": "Transfer status unknown",
+  "transferUnknownMessage": "We didn't receive a confirmation in time. The transfer may have been completed. Check the status before trying again.",
+  "checkStatusButton": "Check status"
 }

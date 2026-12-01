@@ -63,7 +63,8 @@ void main(List<String> args) {
 
     final target = File('${out.path}/$rel');
     if (_isText(rel)) {
-      final text = entity.readAsStringSync();
+      // Normalize Windows line endings so the marker regexes always match.
+      final text = entity.readAsStringSync().replaceAll('\r\n', '\n');
       if (_isInstructorOnly(text)) {
         removed++;
         continue;

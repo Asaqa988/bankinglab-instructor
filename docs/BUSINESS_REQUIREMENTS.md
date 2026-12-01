@@ -33,14 +33,15 @@ minor units: **JOD has 3 decimal places** (1 JOD = 1,000 fils), **USD has 2**
 | BR-AC-05 | If loading fails, an error message and a **Try again** button are shown. The loading indicator must not remain visible. |
 | BR-AC-06 | Amounts are displayed with the currency code and the currency's decimal places, e.g. `JOD 2,450.000`, `USD 1,200.00`. |
 
-## Module 3 — Open Sub-Account *(Phase B)*
+## Module 3 — Open Sub-Account
 
 | ID | Requirement |
 |---|---|
 | BR-SA-01 | The customer selects an account type (Current, Savings) and a currency (JOD, USD). |
-| BR-SA-02 | The customer must confirm before the account is created. |
+| BR-SA-02 | The customer must confirm in a dialog before the account is created. Cancelling creates nothing. |
 | BR-SA-03 | A customer may hold at most one account per type and currency. A duplicate request is rejected. |
-| BR-SA-04 | Eligibility: the customer must have at least one active account with a positive available balance. |
+| BR-SA-04 | Eligibility: the customer must have at least one account with a positive **available** balance. |
+| BR-SA-05 | A new account starts with a zero balance and appears on the dashboard. |
 
 ## Module 4 — Money Transfers
 
@@ -63,17 +64,18 @@ minor units: **JOD has 3 decimal places** (1 JOD = 1,000 fils), **USD has 2**
 | BR-TR-08 | Before submission, the customer reviews type, source, destination/recipient name and amount, and must confirm. |
 | BR-TR-09 | After confirmation, a receipt shows status, amount, source, destination, reference number and date/time. |
 | BR-TR-10 | A transfer must never be executed twice for one confirmation (double tap, retry after error). Each confirmation carries a unique request ID; the backend ignores repeats. |
-| BR-TR-11 | If the request **times out**, the result is unknown. The app must not show the transfer as successful or failed until it is confirmed. *(Phase B)* |
+| BR-TR-11 | If the request **times out**, the result is unknown (the bank may have executed it). The app shows "Transfer status unknown" with **Check status**, which re-sends the **same** request; it must not show the transfer as failed. |
 | BR-TR-12 | The backend validates every rule again, independently of the UI. |
 
-## Module 5 — Transaction History *(Phase B)*
+## Module 5 — Transaction History
 
 | ID | Requirement |
 |---|---|
 | BR-TH-01 | Transactions are listed newest first with amount, counterparty, date and status. |
 | BR-TH-02 | Statuses: Successful, Pending, Failed. |
 | BR-TH-03 | The list can be filtered by status. |
-| BR-TH-04 | Tapping a transaction shows its details. |
+| BR-TH-04 | Tapping a transaction shows its details (type, amount, status, from, to, reference, date). |
+| BR-TH-05 | If loading fails, an error message and **Try again** are shown; the loading indicator must not remain visible. |
 
 ## Non-functional
 

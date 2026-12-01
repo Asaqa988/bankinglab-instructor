@@ -19,6 +19,6 @@ ErrorKind errorKindOf(Object error) => switch (error) {
       InvalidCredentialsException() => ErrorKind.invalidCredentials,
       InvalidOtpException() => ErrorKind.invalidOtp,
       OtpExpiredException() => ErrorKind.otpExpired,
-      TransferRejectedException() => ErrorKind.rejected,
+      TransferRejectedException() || AccountRejectedException() => ErrorKind.rejected,
       _ => ErrorKind.unknown,
     };

@@ -267,4 +267,75 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get scenarioExpiredOtp => 'رمز تحقق منتهي';
+
+  @override
+  String get openAccount => 'فتح حساب';
+
+  @override
+  String get openAccountTitle => 'فتح حساب جديد';
+
+  @override
+  String get accountTypeLabel => 'نوع الحساب';
+
+  @override
+  String get currencyLabel => 'العملة';
+
+  @override
+  String get selectTypeAndCurrency => 'اختر نوع الحساب والعملة.';
+
+  @override
+  String get confirmOpenTitle => 'فتح هذا الحساب؟';
+
+  @override
+  String confirmOpenMessage(String type, String currency) {
+    return 'سيتم فتح $type جديد بعملة $currency برصيد صفر.';
+  }
+
+  @override
+  String get confirmButtonShort => 'تأكيد';
+
+  @override
+  String get cancelButton => 'إلغاء';
+
+  @override
+  String get accountOpenedTitle => 'تم فتح الحساب';
+
+  @override
+  String get failureNotEligible =>
+      'غير مؤهل لفتح حساب جديد. يجب أن يكون لديك حساب برصيد متاح أكبر من صفر.';
+
+  @override
+  String get failureDuplicateAccount =>
+      'لديك بالفعل حساب من هذا النوع بهذه العملة.';
+
+  @override
+  String get history => 'الحركات';
+
+  @override
+  String get historyTitle => 'سجل الحركات';
+
+  @override
+  String get filterAll => 'الكل';
+
+  @override
+  String get historyEmpty => 'لا توجد حركات لعرضها.';
+
+  @override
+  String get transactionDetailsTitle => 'تفاصيل الحركة';
+
+  @override
+  String get transactionTypeOwn => 'تحويل بين حساباتي';
+
+  @override
+  String get transactionTypeCliq => 'تحويل كليك';
+
+  @override
+  String get transferUnknownTitle => 'حالة التحويل غير معروفة';
+
+  @override
+  String get transferUnknownMessage =>
+      'لم نتلقَّ تأكيداً في الوقت المحدد. ربما تم تنفيذ التحويل. تحقّق من الحالة قبل المحاولة مرة أخرى.';
+
+  @override
+  String get checkStatusButton => 'التحقق من الحالة';
 }

@@ -99,3 +99,50 @@ failure in terms of the business requirement.
 
 **Bonus:** add a test proving that `"1.0001"` JOD cannot be parsed, and that
 `"1.001"` USD cannot be parsed.
+
+## 5. Session 2 exercise — Transfer rules and async tests
+
+**Files:** `test/unit/transfer_rules_test.dart` (part A) and
+`test/unit/fake_banking_api_test.dart` (part B).
+**Requirements:** BR-TR-04, BR-TR-07 (part A); BR-AU-02, BR-AU-04, BR-AU-05, BR-AU-06 (part B).
+
+Part A — boundary value analysis. For every limit, write three tests:
+just below, exactly at, just above. The smallest JOD step is `0.001`.
+Use test data that contains the edge condition (hint: an account with funds on hold).
+
+Part B — async tests. Mark tests `async`, `await` the API, and move time with
+`clock.advance(...)` instead of waiting.
+
+**Expected outcome:** every TODO implemented; for each failing test you can
+name the requirement it proves is broken.
+
+## 6. Session 3 exercise — Mocking repositories
+
+**File:** `test/data/repositories_test.dart`
+
+The repositories are tested with a **mock** API (`MockApi` from
+`test/helpers/mocks.dart`). Use `when(...)` to stub, and `verify(...)` /
+`verifyNever(...)` to check calls. Remember `setUpAll(registerFallbacks)`
+when you use `any()` with custom types.
+
+**Expected outcome:** all repository behaviours covered, including "no
+session means the API is never called".
+
+## 7. Session 4 exercise — Testing cubits with bloc_test
+
+**Files:** `test/bloc/transfer_cubit_test.dart`, `test/bloc/history_cubit_test.dart`
+**Worked example:** `test/bloc/accounts_cubit_test.dart`
+**Requirements:** BR-TR-08 … BR-TR-11, BR-TH-01 … BR-TH-05
+
+Write each expected state sequence **from the requirement**, then run it.
+If the app disagrees, the test is right and the app is wrong.
+
+## 8. Session 5 exercise — Widget tests
+
+**Files:** `test/widget/open_account_screen_test.dart`, `test/widget/transfer_screen_test.dart`
+**Helper:** `pumpScreen(tester, screen, accounts: mockRepository)` from `test/helpers/pump_app.dart`
+**Requirements:** BR-SA-01 … BR-SA-05, BR-TR-01, BR-TR-05, BR-TR-10, BR-TR-11
+
+Find widgets by key (`lib/core/keys.dart`). Use `pumpAndSettle()` after
+anything animated (dialogs, dropdowns, navigation). Remove `skip: true` from
+each test you implement.
