@@ -33,6 +33,7 @@ class ReceiptCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Icon(pending ? Icons.schedule : Icons.check_circle, size: 64, color: color),
             const SizedBox(height: 12),

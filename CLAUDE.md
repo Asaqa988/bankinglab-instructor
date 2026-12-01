@@ -17,6 +17,9 @@ flutter analyze                     # must report "No issues found!"
 flutter test                        # all tests
 flutter test test/unit/money_test.dart
 flutter test --coverage             # writes coverage/lcov.info
+dart run tool/coverage.dart         # 80% gate on the client logic
+flutter test --update-goldens test/golden   # only after reviewing UI changes
+flutter test integration_test/app_journey_test.dart -d windows  # one file at a time
 flutter gen-l10n                    # after editing lib/l10n/*.arb
 ```
 
@@ -49,6 +52,8 @@ flutter gen-l10n                    # after editing lib/l10n/*.arb
 * Id generators in test doubles must return unique values, like production.
 * Mock repositories with `mocktail`; test cubits with `bloc_test`.
 * When fixing a bug, write the failing regression test FIRST.
+* Never run `--update-goldens` to make a failing golden pass without
+  reviewing the new image: a changed golden is a UI change.
 
 ## Data
 

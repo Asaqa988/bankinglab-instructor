@@ -163,3 +163,75 @@ testWidgets('a valid amount shows the review step', (tester) async {
 | Off-screen widget | `await tester.ensureVisible(finder)` before tapping |
 | Open dropdown items | they appear twice while open: `find.byKey(k).last` |
 | Keep a call "in flight" | return a `Completer().future` from the mock |
+
+## Golden tests
+
+A golden test renders a widget and compares it pixel by pixel with an
+approved reference image.
+
+```dart
+@Tags(['golden'])
+library;
+
+// ...
+for (final variant in GoldenVariant.values) {          // en/ar x light/dark
+  testWidgets('AccountCard ${variant.suffix}', (tester) async {
+    await pumpGolden(tester, const AccountCard(account: account), variant: variant);
+    await expectLater(find.byKey(goldenKey),
+        matchesGoldenFile('goldens/account_card_${variant.suffix}.png'));
+  });
+}
+```
+
+* `flutter test --update-goldens test/golden` writes the images; review them, then commit.
+* `test/golden/flutter_test_config.dart` loads Roboto and Material Icons from the
+  Flutter SDK, so text and icons are real. Arabic letters still appear as
+  boxes (no Arabic font is bundled), but the right-to-left **layout** is checked.
+* Goldens depend on the machine (fonts, anti-aliasing). A 0.5% tolerance is
+  configured. Generate and check them on the same OS.
+* Fixed data only: never `DateTime.now()` or random ids in a golden.
+
+## Integration tests
+
+Integration tests run the **real app** on a device or desktop.
+
+```dart
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('login, open account, transfer, verify history', (tester) async {
+    await launchApp(tester);            // integration_test/helpers.dart
+    await signIn(tester);
+    await tapVisible(tester, find.byKey(AppKeys.dashboardTransferButton));
+    // ...
+  });
+}
+```
+
+```bash
+flutter test integration_test/app_journey_test.dart -d windows
+```
+
+* A real window is small: `ListView` builds only visible items. Use
+  `tapVisible` (it calls `scrollUntilVisible`) instead of tapping directly.
+* On Windows desktop run one file at a time.
+
+## Coverage and quality gates
+
+```bash
+flutter test --coverage                # writes coverage/lcov.info
+dart run tool/coverage.dart            # fails (exit code 1) below 80%
+flutter analyze                        # must report "No issues found!"
+```
+
+Coverage shows which lines **ran**, not whether they were **checked**. A
+test without `expect` raises coverage but proves nothing.
+
+## TDD: Red, Green, Refactor
+
+1. **Red** — write a test for the requirement; run it; see it fail for the right reason.
+2. **Green** — write the minimum code to pass.
+3. **Refactor** — improve the code with the tests as a safety net.
+
+When fixing a bug, the failing test comes first and stays forever as a
+**regression test**.

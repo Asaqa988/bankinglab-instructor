@@ -146,3 +146,63 @@ If the app disagrees, the test is right and the app is wrong.
 Find widgets by key (`lib/core/keys.dart`). Use `pumpAndSettle()` after
 anything animated (dialogs, dropdowns, navigation). Remove `skip: true` from
 each test you implement.
+
+## 9. Session 6 exercise — Golden and integration tests
+
+**Part A/B — goldens.** Files: `test/golden/receipt_card_golden_test.dart`,
+`test/golden/transaction_tile_golden_test.dart`. Model:
+`test/golden/account_card_golden_test.dart`.
+
+```bash
+flutter test --update-goldens test/golden   # create / update the images
+flutter test test/golden                     # compare against them
+```
+
+Open the PNGs in `test/golden/goldens/` and **review them** before
+committing. A golden is only as good as the image you approved. Look carefully
+at the Arabic variants.
+
+**Part C — your own journey.** File: `integration_test/cliq_journey_test.dart`.
+Model: `integration_test/app_journey_test.dart`.
+
+```bash
+flutter test integration_test/app_journey_test.dart -d windows
+flutter test integration_test/cliq_journey_test.dart -d windows
+```
+
+On Windows desktop run integration files **one at a time**. Running the whole
+folder makes the second app launch fail. On an Android emulator you can run
+the folder (`flutter test integration_test -d <emulator-id>`).
+
+## 10. Session 7 exercise — TDD, regression tests and coverage
+
+**Part A — fix two defects with TDD.** In Sessions 2 and 4 you wrote tests that
+fail because the app breaks BR-TR-07 and BR-TR-11. For each one:
+
+1. **Red** — run the failing test and read the message.
+2. **Green** — make the *smallest* change in `lib/` that makes it pass.
+3. **Refactor** — tidy the code; tests stay green.
+4. Run **all** tests. Nothing else may break.
+5. Keep the test forever: it is now a **regression test**.
+
+Commit each fix separately:
+`git commit -am "fix: daily CliQ limit includes the new amount (BR-TR-07)"`.
+
+**Part B — coverage gate.**
+
+```bash
+flutter test --coverage
+dart run tool/coverage.dart            # gate: 80% of the client logic
+dart run tool/coverage.dart --files    # every file in scope
+dart run tool/coverage.dart --scope=app
+```
+
+The default scope is the client business logic: `lib/core/money`,
+`lib/core/errors`, `lib/domain`, `lib/data/repositories`,
+`lib/data/session_store.dart` and every `*_cubit.dart`. The simulated server
+(`lib/data/api`) is excluded, because in a real bank it is a separate system.
+
+Write tests for the files listed under 80% (start with
+`test/bloc/settings_cubit_test.dart`) until the command prints `PASSED`.
+
+**Part C — static analysis.** `flutter analyze` must print `No issues found!`.

@@ -400,3 +400,145 @@ dialog or dropdown (the animation hasn't finished, so the finder fails); finding
 dropdown items without `.last` ("found 2 widgets"); tapping a chip that is
 scrolled off-screen (use `ensureVisible`); asserting on English text in a test
 that switches to Arabic (use keys).
+
+---
+
+## Session 6 — Golden and integration tests
+
+### Parts A/B — goldens
+
+References: `test/golden/receipt_card_golden_test.dart`,
+`test/golden/transaction_tile_golden_test.dart`; images in `test/golden/goldens/`.
+
+```dart
+final transaction = BankTransaction(
+  id: 'tx-golden',
+  reference: 'BL00001234',
+  type: TransactionType.cliq,
+  status: TransactionStatus.success,
+  amount: const Money(25000, Currency.jod),
+  fromAccountId: 'acc-current-jod',
+  counterpartyName: 'Ahmad Saleh',
+  counterpartyId: 'AHMAD',
+  createdAt: DateTime(2026, 12, 1, 10, 30),
+);
+
+for (final variant in GoldenVariant.values) {
+  testWidgets('ReceiptCard ${variant.suffix}', (tester) async {
+    await pumpGolden(
+      tester,
+      SizedBox(
+        width: 360,
+        child: ReceiptCard(
+          transaction: transaction,
+          fromLabel: 'Current •••• 2001',
+          toLabel: 'Ahmad Saleh (AHMAD)',
+        ),
+      ),
+      variant: variant,
+      surface: const Size(400, 560),
+    );
+    await expectLater(find.byKey(goldenKey),
+        matchesGoldenFile('goldens/receipt_card_${variant.suffix}.png'));
+  });
+}
+```
+
+The student repository already contains the instructor's reference PNGs with
+the same file names. A student who builds the same widget with the same data
+gets a **pass without** `--update-goldens`. Any difference means the setup
+differs (data, width, surface). That is a useful debugging exercise.
+
+**Expected observation (Arabic tile golden):** the Latin CliQ name is
+truncated and its parentheses reorder in RTL (`…Ahmad Saleh (AHM`). This is a
+real bidirectional-text issue in `TransactionTile`, not one of the D1–D8
+training defects. Good answer: *"The golden passes because it matches the
+approved image, and the approved image contains a bug. Goldens only protect
+what a human reviewed."*
+
+Possible fix (advanced): render Latin identifiers with an explicit direction,
+e.g. `Text(label, textDirection: TextDirection.ltr)` for CliQ counterparts, or
+wrap with Unicode isolates (`'⁨$label⁩'`). Then run
+`--update-goldens` and review the new image.
+
+### Part C — CliQ journey
+
+Reference: `integration_test/cliq_journey_test.dart`
+(verified passing on Windows in both editions, about 6 s).
+
+Key steps: `deps.scenario.scenario = ApiScenario.pendingTransfers;` after
+sign-in; the receipt status text is `Pending`; balance `JOD 2,430.000`;
+History → `AppKeys.historyFilter('pending')` → exactly one `TransactionTile`.
+
+Common mistakes: running the whole `integration_test` folder on Windows (the
+second app fails to start); tapping the dashboard buttons without
+`tapVisible` (they are not built yet on a small window); comparing
+`'JOD 20.000'` instead of the tile's `'-JOD 20.000'`.
+
+---
+
+## Session 7 — TDD, regression tests and coverage
+
+### Part A — fixes (student edition)
+
+**D3** — `lib/domain/rules/transfer_rules.dart`:
+
+```dart
+// before (Red)
+if (usedToday > cliqDailyLimit) return TransferFailure.dailyLimitExceeded;
+// after (Green)
+if (usedToday + amount > cliqDailyLimit) return TransferFailure.dailyLimitExceeded;
+```
+
+**D8** — `lib/features/transfers/transfer_cubit.dart`, in `confirm()`, add
+before the generic `catch`:
+
+```dart
+} on ApiTimeoutException {
+  emit(state.copyWith(step: TransferStep.unknown, error: () => ErrorKind.timeout));
+} catch (e) {
+```
+
+`TransferStep.unknown` and the "status unknown" screen already exist in the
+student app. Only the handling is missing, so the fix is three lines.
+Students may also notice that **Check status** still duplicates the transfer
+until D4 is fixed (new key per attempt): a good "the regression suite found
+the next bug" moment.
+
+Expected after the fixes: the D3 tests from Session 2 and the timeout tests
+from Sessions 4–5 pass; every other test still passes.
+
+### Part B — coverage
+
+Verified baseline of the generated student edition, before any student work:
+
+| Scope | Coverage | Gate |
+|---|---|---|
+| logic (default) | **61.2%** (224/366 lines) | ❌ FAILED |
+| app | 56.1% | (information only) |
+| instructor edition, logic | **93.0%** (344/370 lines) | ✅ |
+
+The reference solutions for Sessions 1–6 reach 93.0% in the instructor
+edition, so students who completed those exercises should already be above
+80% (not measured on real student work yet). Starting from the baseline, the largest gains come from
+`transfer_cubit.dart`, `auth_cubit.dart` and `settings_cubit.dart`.
+
+`test/bloc/settings_cubit_test.dart` (reference):
+
+```dart
+blocTest<SettingsCubit, SettingsState>(
+  'toggleLanguage switches en -> ar -> en and keeps the theme',
+  build: () => SettingsCubit(const SettingsState(themeMode: ThemeMode.dark)),
+  act: (cubit) => cubit
+    ..toggleLanguage()
+    ..toggleLanguage(),
+  expect: () => const [
+    SettingsState(locale: Locale('ar'), themeMode: ThemeMode.dark),
+    SettingsState(locale: Locale('en'), themeMode: ThemeMode.dark),
+  ],
+);
+```
+
+Discussion point: coverage can be faked. A test that calls
+`cubit.toggleTheme()` without `expect` raises the number and proves nothing.
+Ask students to find one such test in a neighbour's code.

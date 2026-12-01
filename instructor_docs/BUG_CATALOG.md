@@ -397,6 +397,12 @@ maps every error to `TransferStep.failure`.
 **Teaching point:** in payments a timeout is not a failure. D4 and D8
 together turn a slow network into a double debit.
 
+**End-to-end demo:** `integration_test/timeout_journey_test.dart` (instructor
+only) runs the whole story on Windows. Copy it into the student repository and
+run `flutter test integration_test/timeout_journey_test.dart -d windows`.
+Verified result in the student edition: it fails with
+*Found 0 widgets with key [<'transfer.unknown'>]*. In the instructor edition it passes.
+
 ---
 
 ## Demonstrating a defect live
@@ -411,13 +417,14 @@ mkdir -p test/ref && cp -r ../instructor/test/unit ../instructor/test/data \
 flutter test test/ref
 ```
 
-### Verified results (Phase B)
+### Verified results (Phase C)
 
 | Run | Result |
 |---|---|
-| Instructor edition, all tests | **140 passed**, 0 failed |
+| Instructor edition, all unit/widget/golden tests | **156 passed**, 0 failed |
+| Instructor edition, integration tests on Windows (one file at a time) | 3 of 3 passed |
 | Student edition, all tests | all pass; exercise TODOs are skipped |
-| The 13 instructor-only reference files run against the student code | **30 failed**, every one caused by D1–D8 |
+| The 16 instructor-only reference test files run against the student code | **30 failed**, 99 passed; every failure caused by D1–D8 |
 
 | Defect | Reference tests that fail in the student edition |
 |---|---|

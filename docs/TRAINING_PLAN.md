@@ -24,8 +24,19 @@ with two short breaks.
 
 ## Coverage scope (Session 7)
 
-The 80% line-coverage target applies to `lib/` **excluding**:
-`lib/l10n/generated/**`, `lib/main.dart` and `lib/features/debug/**`.
+The 80% line-coverage target applies to the **client business logic**:
+
+* `lib/core/money/`, `lib/core/errors/`, `lib/domain/`
+* `lib/data/repositories/`, `lib/data/session_store.dart`
+* every `*_cubit.dart`
+
+Not in scope: UI widgets (covered by widget and golden tests, but not
+measured by the gate), the simulated server `lib/data/api/` (a separate
+system in a real bank), generated translations, `lib/main.dart` and the
+debug scenario selector.
+
+Check it with `flutter test --coverage && dart run tool/coverage.dart`.
+`--scope=app` reports the whole app for information.
 
 ## Prerequisites per session
 

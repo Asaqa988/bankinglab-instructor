@@ -977,8 +977,456 @@ pyramid levels, and why the lower, cheaper level should catch it first.
 
 ---
 
-## Sessions 6–10
+## Session 6 — Golden and Integration Testing (180 min)
 
-Guides for Session 6 (golden and integration tests), Session 7 (TDD and quality
-gates), Session 8 (CI), Session 9 (CD) and Session 10 (AI-assisted testing and
-capstone) arrive in Phases C–D. Titles and scope are in `docs/TRAINING_PLAN.md`.
+### Learning objectives
+
+By the end of the session participants can:
+
+1. Explain what a golden test protects (pixels) and when it is worth the maintenance cost.
+2. Write a golden test for a component in four variants: English/Arabic × light/dark.
+3. Create, review and update golden images (`--update-goldens`) and read a golden failure.
+4. Write an `integration_test` journey that drives the real app on Windows (or an emulator).
+5. Recognise the limits of each level (machine-sensitive pixels, slow device runs).
+
+### Agenda
+
+| Time | Min | Block | Format |
+|---|---|---|---|
+| 0:00 | 10 | Recap; the top of the pyramid | Group |
+| 0:10 | 20 | Golden tests: what, why, risks | Talk + image review |
+| 0:30 | 30 | Live coding: AccountCard golden in 4 variants | Live coding |
+| 1:00 | 10 | Break | |
+| 1:10 | 35 | Exercise A + B: ReceiptCard and TransactionTile goldens | Pairs |
+| 1:45 | 25 | Integration tests: live run of the full journey | Live demo + code reading |
+| 2:10 | 10 | Break | |
+| 2:20 | 30 | Exercise C: pending CliQ journey | Pairs |
+| 2:50 | 10 | Debrief: the RTL bug and the double-debit journey | Group |
+
+### 0:10 — Golden tests: what, why, risks (20 min)
+
+Key messages:
+
+* A golden test renders a widget and compares it **pixel by pixel** with a
+  reference PNG committed to the repo. It catches visual regressions no
+  `expect(find.text(...))` would: wrong colours in dark mode, mirrored icons in
+  Arabic, overflow, a missing hold line on a balance card.
+* It does **not** prove behaviour. Keep goldens for a few stable, high-value
+  components. BankingLab has three: balance card, receipt, history row.
+* **Variants matter in a Jordanian banking app.** Every component is captured in
+  English and Arabic (RTL), light and dark: 4 images per component.
+* **Goldens are machine-sensitive.** Font rasterisation differs slightly between
+  Windows, macOS and Linux. Two defences in this repo:
+  * `test/golden/flutter_test_config.dart` loads **Roboto and Material Icons from
+    the Flutter SDK** (`$FLUTTER_ROOT/bin/cache/artifacts/material_fonts`), so text
+    and icons are real instead of the default box font. Arabic glyphs are **not**
+    in Roboto and still render as boxes. The golden still verifies the RTL
+    **layout** (mirroring, alignment).
+  * A tolerant comparator accepts up to **0.5%** different pixels
+    (`goldenTolerance = 0.005`).
+* Rule: generate goldens on **the same OS that CI uses**. Session 8 decides that;
+  until then we generate on the training PCs (Windows).
+
+Show three committed images from `test/golden/goldens/`: `account_card_en_dark.png`,
+`receipt_card_en_light.png`, `transaction_tile_ar_dark.png`. Ask: *"What would you
+check by eye on each one?"*
+
+### 0:30 — Live coding: AccountCard golden (30 min)
+
+Walk through the harness first (`test/golden/golden_harness.dart`, already in the repo):
+
+```dart
+enum GoldenVariant {
+  enLight(Locale('en'), ThemeMode.light),
+  enDark(Locale('en'), ThemeMode.dark),
+  arLight(Locale('ar'), ThemeMode.light),
+  arDark(Locale('ar'), ThemeMode.dark);
+  // ...
+  String get suffix => '${locale.languageCode}_${themeMode.name}';
+}
+
+// pumpGolden(tester, child, variant: ..., surface: Size(400, 300))
+// wraps `child` in MaterialApp + theme + translations, centred inside
+// RepaintBoundary(key: goldenKey, ...), with devicePixelRatio 1.0.
+```
+
+Then type the test (this is `test/golden/account_card_golden_test.dart`, shipped to students):
+
+```dart
+@Tags(['golden'])
+library;
+
+import 'package:banking_lab/core/money/currency.dart';
+import 'package:banking_lab/core/money/money.dart';
+import 'package:banking_lab/domain/models/account.dart';
+import 'package:banking_lab/features/accounts/widgets/account_card.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'golden_harness.dart';
+
+void main() {
+  // A card WITH a hold, so the "Current balance" line is also captured.
+  const account = Account(
+    id: 'acc-golden',
+    number: 'JO71BLAB0000000010012001',
+    type: AccountType.current,
+    currency: Currency.jod,
+    balance: Money(2500000, Currency.jod),
+    availableBalance: Money(2450000, Currency.jod),
+  );
+
+  for (final variant in GoldenVariant.values) {
+    testWidgets('AccountCard ${variant.suffix}', (tester) async {
+      await pumpGolden(tester, const AccountCard(account: account), variant: variant);
+
+      await expectLater(
+        find.byKey(goldenKey),
+        matchesGoldenFile('goldens/account_card_${variant.suffix}.png'),
+      );
+    });
+  }
+}
+```
+
+Steps and talking points:
+
+1. Run `flutter test test/golden/account_card_golden_test.dart`: **green**, because the
+   images already exist.
+2. **Break it on purpose.** In `lib/features/accounts/widgets/account_card.dart`
+   change `const SizedBox(height: 20)` to `30` and run again. Four failures. Open the
+   `test/golden/failures/` folder: `*_masterImage.png`, `*_testImage.png`,
+   `*_isolatedDiff.png`, `*_maskedDiff.png`. Read the diff together. **Revert.**
+3. Show regeneration: `flutter test --update-goldens test/golden`. Stress: **never**
+   run `--update-goldens` to make a red test green without reviewing the image
+   diff in the pull request. That would be the visual version of changing the
+   expected value to match a bug (Session 1).
+4. Tags: `@Tags(['golden'])` lets CI run or skip goldens separately
+   (`flutter test --exclude-tags golden`). Preview of Session 8.
+5. Deterministic data: fixed amounts, fixed account number, no `DateTime.now()`.
+
+### 1:10 — Exercises A + B: ReceiptCard and TransactionTile goldens (35 min)
+
+Starters: `test/golden/receipt_card_golden_test.dart` and
+`test/golden/transaction_tile_golden_test.dart`. STUDENT_GUIDE → **Session 6**, parts A and B.
+
+The reference PNGs are already in `test/golden/goldens/` in the student repo, so a
+correctly written test passes **without** `--update-goldens`. If a pair's test fails,
+ask them to open the diff before regenerating. Usually their data differs, for
+example a different date or reference.
+
+### 1:45 — Integration tests (25 min)
+
+Key messages:
+
+* `integration_test` runs the **real app** on a real target (Windows desktop here,
+  an emulator from Session 9). Real rendering, real navigation, real async
+  timing. Slowest and most expensive level, so **few** tests and only for
+  critical journeys.
+* Same `WidgetTester` API as widget tests, plus
+  `IntegrationTestWidgetsFlutterBinding.ensureInitialized()`.
+* We still use the simulated backend, with a **short real latency** (150 ms) so loading
+  states actually happen (`integration_test/helpers.dart` → `launchApp`).
+
+Read `integration_test/helpers.dart` together:
+
+* `launchApp`, `signIn`, `availableBalanceOf`, `selectDropdownItem`.
+* `tapVisible` uses `scrollUntilVisible`. On a small desktop window `ListView` only
+  **builds** the visible children. `ensureVisible` needs the widget to exist, so
+  the first version of this helper failed with `Bad state: No element`. Show that
+  error. It is a classic integration-test surprise.
+
+Run the shipped journey live (`integration_test/app_journey_test.dart`):
+
+```bash
+flutter test integration_test/app_journey_test.dart -d windows
+```
+
+The journey: login → open Savings USD → transfer 100 JOD Current → Savings →
+balances `JOD 2,350.000` / `JOD 10,100.000` → History newest row `-JOD 100.000` →
+details "Successful". It takes about 8 seconds after the build and passes in both editions.
+
+**Windows limitation:** run integration files **one at a time** on desktop. Running
+the folder (`flutter test integration_test -d windows`) makes the second app
+launch fail with *"Unable to start the app on the device"*. On an Android
+emulator the folder runs fine.
+
+### 2:20 — Exercise C: pending CliQ journey (30 min)
+
+Starter: `integration_test/cliq_journey_test.dart`. STUDENT_GUIDE → **Session 6**, part C.
+
+Students automate: sign in → `deps.scenario.scenario = ApiScenario.pendingTransfers` →
+CliQ JOD 20.000 to `SARA22` → receipt status **Pending** → Current JOD available
+`JOD 2,430.000` → History → **Pending** filter shows the transfer.
+
+Hint for stuck pairs: `final deps = await launchApp(tester);` gives access to the
+scenario controller, and `find.byKey(AppKeys.historyFilter('pending'))`.
+
+### Expected results in the student edition
+
+| Test | Result | Why |
+|---|---|---|
+| `account_card_golden_test.dart` (4 variants) | ✅ pass | Shipped example |
+| ReceiptCard / TransactionTile goldens (student-written) | ✅ pass if data matches the reference images | No defect in these widgets |
+| `app_journey_test.dart` | ✅ pass | Journey avoids every defect |
+| `cliq_journey_test.dart` (student-written) | ✅ pass | Pending flow is correct |
+| Instructor demo `timeout_journey_test.dart` (copied in) | ❌ fails: `Found 0 widgets with key [<'transfer.unknown'>]` | **D8** (and D4 behind it) |
+
+### Instructor solutions
+
+* Goldens: `test/golden/receipt_card_golden_test.dart` (4 variants + a pending
+  variant) and `test/golden/transaction_tile_golden_test.dart` in the instructor repo.
+* Journey: `integration_test/cliq_journey_test.dart` in the instructor repo.
+* Walk-through: `instructor_docs/EXERCISE_SOLUTIONS.md` → Session 6.
+
+### 2:50 — Debrief: the RTL bug and the double-debit journey (10 min)
+
+1. **A real bug found by a golden.** Open `test/golden/goldens/transaction_tile_ar_dark.png`.
+   The pending row reads `…Ahmad Saleh (AHM`: the Latin CliQ name is truncated
+   **at the wrong end** and the parentheses are reordered by the bidi algorithm.
+   This was not planted. The golden found it while the course was being built.
+   No `find.text` assertion would have noticed. Ask: *"Is this a test bug or an app bug?"*
+   (App bug: Latin identifiers inside RTL text need explicit direction.)
+2. **Double debit, end to end.** In the student repo, copy the instructor's
+   `integration_test/timeout_journey_test.dart` in and run it on Windows. It fails at
+   `transfer.unknown`. Then reproduce it by hand: 🐞 **Timeout** → CliQ 10 JOD to `AHMAD` →
+   "Transfer not completed" → 🐞 **Normal** → Try again → History shows **two** debits.
+   *"This is what an integration test is for: one test, two defects, a real customer impact."*
+3. 🐞 **Reset test data**. Next session we fix defects test-first.
+
+### Optional advanced exercises
+
+1. **Fix the RTL bug.** In `TransactionTile` (`lib/features/history/history_screen.dart`)
+   render the CliQ counterparty with an explicit direction, e.g.
+   `Text(label, textDirection: TextDirection.ltr, ...)`, or wrap the identifier in
+   Unicode directional isolates (`'⁦$name⁩'`). Run `flutter test test/golden`
+   (expect the Arabic tile goldens to fail), review the diff, then `--update-goldens`
+   and commit the new images **with** the code change.
+2. Add a golden for `StatusBadge` (`lib/shared/widgets/status_badge.dart`) for all
+   three statuses in one image.
+3. Add a fifth variant to `GoldenVariant` with a larger text scale
+   (`MediaQuery(data: ...copyWith(textScaler: TextScaler.linear(1.3)))`) and look for overflow.
+4. Write an integration test for session expiry: sign in, switch 🐞 to **Session expired (401)**,
+   pull to refresh, assert the login screen and its error message.
+
+---
+
+## Session 7 — TDD and Code Quality (180 min)
+
+### Learning objectives
+
+By the end of the session participants can:
+
+1. Apply Red → Green → Refactor to fix a defect, starting from a failing test.
+2. Explain why a regression test is kept forever and named after the defect.
+3. Measure line coverage, read the report, and close real gaps (not just raise the number).
+4. Use `flutter analyze` and coverage thresholds as **quality gates**.
+5. Explain what coverage does **not** prove.
+
+### Agenda
+
+| Time | Min | Block | Format |
+|---|---|---|---|
+| 0:00 | 10 | Recap: the failing tests we have collected since Session 1 | Group |
+| 0:10 | 20 | TDD: Red, Green, Refactor; regression tests | Talk |
+| 0:30 | 30 | Live coding: fix D3 test-first | Live coding |
+| 1:00 | 10 | Break | |
+| 1:10 | 35 | Exercise A: fix D8 test-first (then D2 / D1 if time) | Pairs |
+| 1:45 | 20 | Coverage: measure, read, define scope; quality gates | Talk + demo |
+| 2:05 | 10 | Break | |
+| 2:15 | 30 | Exercise B: reach the 80% gate; `flutter analyze` clean | Pairs |
+| 2:45 | 15 | Debrief: what coverage does not prove; preview of CI | Group |
+
+### 0:10 — TDD and regression tests (20 min)
+
+Key messages:
+
+* **Red**: write (or run) a test that fails *for the right reason*: it encodes the
+  business requirement and the app breaks it.
+* **Green**: make the **smallest** change that passes. No extra features.
+* **Refactor**: improve the code with the tests green, then run *all* tests.
+* A **regression test** proves a fixed bug stays fixed. Name it after the defect or
+  requirement (`'daily limit includes the new amount (BR-TR-07)'`), keep it forever,
+  and never delete it to make a build green.
+* Participants already have red tests from Sessions 1, 2, 4 and 5 (D2, D1, D3, D5, D4,
+  D7, D8, D6). Today they turn red into green.
+
+Ask: *"Which of your failing tests from earlier sessions would you fix first in a
+real bank, and why?"* (Usually D3, D4/D8: direct financial loss.)
+
+### 0:30 — Live coding: fix D3 test-first (30 min)
+
+Work in the **student repo** (it contains the defect).
+
+1. **Red.** Run the boundary test the class wrote in Session 2 (or type it now):
+
+   ```dart
+   test('rejects 0.001 above the daily limit (BR-TR-07)', () {
+     expect(
+       rules.validateDailyLimit(usedToday: jod('3500'), amount: jod('1500.001')),
+       TransferFailure.dailyLimitExceeded,
+     );
+   });
+   ```
+
+   ```bash
+   flutter test test/unit/transfer_rules_test.dart --name "daily limit"
+   ```
+
+   It fails with `Expected: TransferFailure:<TransferFailure.dailyLimitExceeded>  Actual: <null>`.
+   Read the message aloud: this is the requirement talking.
+
+2. **Green.** Open `lib/domain/rules/transfer_rules.dart`:
+
+   ```dart
+   // before
+   if (usedToday > cliqDailyLimit) return TransferFailure.dailyLimitExceeded;
+   // after: the smallest change that satisfies BR-TR-07
+   if (usedToday + amount > cliqDailyLimit) return TransferFailure.dailyLimitExceeded;
+   ```
+
+   Re-run, and it's green. Then run the **exactly at the limit** test (3,500 + 1,500 =
+   5,000 → allowed) to show the fix did not over-correct (`>=` would break it).
+
+3. **Refactor.** Optional and small. For example, extract the total so the intent is
+   obvious:
+
+   ```dart
+   final totalToday = usedToday + amount;
+   if (totalToday > cliqDailyLimit) return TransferFailure.dailyLimitExceeded;
+   ```
+
+   Run **everything**: `flutter test`. Nothing else may turn red.
+
+4. Prove it in the app: CliQ JOD 2,000.000 from Savings JOD to `AHMAD` (3,500 already
+   used today) → "This transfer exceeds your daily CliQ limit."
+
+5. Commit with the test and the fix together:
+   `git commit -am "Fix daily CliQ limit to include the new amount (BR-TR-07)"`.
+
+### 1:10 — Exercise A: fix D8 test-first (35 min)
+
+STUDENT_GUIDE → **Session 7**, part A.
+
+1. **Red.** Use the timeout test from Session 4 (`test/bloc/transfer_cubit_test.dart`,
+   "ApiTimeoutException → unknown"). It fails: the second state is `failure`.
+2. **Green.** In `lib/features/transfers/transfer_cubit.dart`, `confirm()`. The
+   `TransferStep.unknown` step and the "Transfer status unknown" screen
+   (`_UnknownView` in `transfer_screen.dart`) **already exist** in the student app.
+   Only the handling is missing. Add a specific clause **before** the generic `catch`:
+
+   ```dart
+   } on ApiTimeoutException {
+     emit(state.copyWith(step: TransferStep.unknown, error: () => ErrorKind.timeout));
+   } catch (e) {
+     emit(state.copyWith(step: TransferStep.failure, error: () => errorKindOf(e)));
+   }
+   ```
+
+3. Run all tests, then the widget test from Session 5 ("a timeout does not show
+   'Transfer not completed'").
+4. Discussion: D8 is fixed, but **Check status** still re-sends with a *new*
+   idempotency key (D4). Fast pairs continue with D4 (reuse `state.idempotencyKey`,
+   add the `submitting` guard). Then D2 and D1 if time allows.
+
+Circulate and watch for:
+
+* Pairs that "fix" the test instead of the code: send them back to BR-TR-11.
+* Fixes larger than needed (rewriting the cubit). Green means *minimal*.
+* Forgetting to run the whole suite after the fix.
+
+### 1:45 — Coverage and quality gates (20 min)
+
+```bash
+flutter test --coverage          # writes coverage/lcov.info
+dart run tool/coverage.dart      # report + gate (default 80%)
+```
+
+Explain the tool (`tool/coverage.dart`):
+
+* **Scope "logic" (default, used by the gate):** `lib/core/money`, `lib/core/errors`,
+  `lib/domain`, `lib/data/repositories`, `lib/data/session_store.dart` and every
+  `*_cubit.dart`. This is the **client business logic**, where banking defects live.
+* The simulated server `lib/data/api` is **excluded**: in a real bank it is a separate
+  system with its own tests. UI files are excluded from the gate because smoke tests
+  inflate their numbers without asserting much.
+* `--scope=app` reports all of `lib/` (minus generated translations, `main.dart` and the
+  debug selector). `--files` lists every file. `--min=85` changes the threshold.
+* Exit code **1** below the threshold. That is what makes it a *gate*. CI (Session 8)
+  will block a merge on it.
+
+Verified numbers to show:
+
+| Edition | Logic scope | App scope |
+|---|---|---|
+| Student baseline (before any exercise) | **61.2% → FAILS** | 56.1% |
+| Instructor (complete reference tests) | **93.0% → PASSES** | ~93% |
+
+Files below 80% in the student baseline include `settings_cubit.dart` (20%),
+`transfer_cubit.dart`, `auth_cubit.dart`, the models in `lib/domain/models/` and
+`error_kind.dart`. Students who completed Sessions 2–5 will already be higher. Ask
+them to run the tool and compare with a neighbour.
+
+Second gate: `flutter analyze` must report **No issues found!**. `analysis_options.yaml`
+enables `strict-casts` and `strict-raw-types`. Show one finding: add
+`final int x = jsonDecode('1');` (with `import 'dart:convert';`) anywhere in `lib/`,
+run `flutter analyze` and read the implicit-downcast error, then remove it.
+
+### 2:15 — Exercise B: reach the gate (30 min)
+
+STUDENT_GUIDE → **Session 7**, part B. Starter: `test/bloc/settings_cubit_test.dart`
+(skipped TODOs for `SettingsCubit`).
+
+1. Run the coverage report and pick the **riskiest** uncovered file first, not the easiest.
+2. Write tests that assert **behaviour** (state sequences, error mapping), not tests
+   that only execute lines.
+3. Target: `dart run tool/coverage.dart` prints `PASSED: minimum 80%`, and
+   `flutter analyze` is clean.
+
+### Expected results in the student edition
+
+| Step | Result |
+|---|---|
+| D3 regression before the fix | ❌ `Actual: <null>` |
+| D3 after the fix | ✅ and "exactly at the limit" still ✅ |
+| D8 regression before / after | ❌ second state `failure` → ✅ `unknown` |
+| `dart run tool/coverage.dart` at the start (no exercises done) | `61.2%`, `FAILED`, exit code 1 |
+| After SettingsCubit tests + Sessions 2–5 exercises | ≥ 80%, `PASSED` |
+| `flutter analyze` | `No issues found!` |
+
+### Instructor solutions
+
+* D3 / D8 fixes: the instructor repo's `lib/domain/rules/transfer_rules.dart` and
+  `lib/features/transfers/transfer_cubit.dart` (the correct code), and
+  `instructor_docs/BUG_CATALOG.md` → D3, D8 (and D4, D2, D1 for fast pairs).
+* Coverage: `test/bloc/settings_cubit_test.dart` in the instructor repo, plus all
+  reference tests (instructor logic coverage 93.0%).
+* Walk-through: `instructor_docs/EXERCISE_SOLUTIONS.md` → Session 7.
+
+### 2:45 — Debrief: what coverage does not prove (15 min)
+
+1. Show that D3 lived in a file with high coverage in Session 2 (the rule ran;
+   nobody asserted the boundary). **Coverage measures execution, not verification.**
+2. Show a "coverage-only" test (`test('runs', () { rules.validateAmount(jod('1')); });`).
+   It raises the number and catches nothing. Ask the room why it is worse than no test.
+3. Gates are only useful when automated. Next session: GitHub Actions runs
+   `flutter analyze`, `flutter test` and `dart run tool/coverage.dart` on every pull
+   request, and branch protection blocks the merge when any of them fails.
+
+### Optional advanced exercises
+
+1. Fix D6 test-first using the Session 5 widget test as the red test. Then add a unit
+   test in `test/unit/` that would have caught it without a UI.
+2. Raise the gate to `--min=90` locally and see which files block it.
+3. Run `dart run tool/coverage.dart --scope=app --files` and explain why some screens
+   are low and whether that matters.
+4. TDD a **new** rule from scratch: "a single CliQ transfer may not exceed JOD 2,000.000"
+   (BR-TR-13, invented for the exercise). Write the failing test first, then the code in
+   `TransferRules.validateCliqTransfer`, then a widget test for the message.
+
+---
+
+## Sessions 8–10
+
+Guides for Session 8 (Continuous Integration), Session 9 (Continuous Delivery) and
+Session 10 (AI-assisted testing and capstone) arrive in Phase D. Titles and scope are
+in `docs/TRAINING_PLAN.md`.

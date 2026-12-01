@@ -13,6 +13,10 @@ flutter pub get
 flutter test                 # run all tests
 flutter analyze              # static analysis
 flutter run -d windows       # or: -d edge, or an Android emulator id
+
+flutter test --coverage && dart run tool/coverage.dart      # coverage gate (80%)
+flutter test --update-goldens test/golden                   # refresh golden images
+flutter test integration_test/app_journey_test.dart -d windows
 ```
 
 Requirements: Flutter 3.47 (stable) or newer. Full setup: [docs/STUDENT_GUIDE.md](docs/STUDENT_GUIDE.md).
@@ -90,6 +94,9 @@ test/
   data/        repository tests with mocks
   bloc/        cubit tests with bloc_test
   widget/      widget tests
+  golden/      golden (screenshot) tests + reference images
+integration_test/  full user journeys on a device / desktop
+tool/coverage.dart  coverage report and quality gate
 docs/          requirements, training plan, guides
 ```
 

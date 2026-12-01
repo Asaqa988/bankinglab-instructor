@@ -1,4 +1,6 @@
-// Smoke tests for the whole app with the simulated backend and no delays.
+// @instructor-only
+// Full-app smoke tests (reference). Students get a smaller version from
+// student_overlay/ so their coverage comes from their own tests.
 
 import 'package:banking_lab/app.dart';
 import 'package:banking_lab/core/di/app_dependencies.dart';
